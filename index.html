@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template Autofill Web</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    h1 { margin-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    textarea { width: 100%; min-height: 220px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; background: #111; color: #fff; }
+    .muted { color: #666; font-size: 14px; }
+    .out { white-space: pre-wrap; border: 1px solid #eee; border-radius: 8px; padding: 12px; min-height: 120px; }
+  </style>
+</head>
+<body>
+  <h1>Template Autofill Web</h1>
+  <p class="muted">Paste your free-form notes and a template with placeholders like <code>{{name}}</code>. The tool extracts values and fills the template locally in your browser.</p>
+
+  <div class="grid">
+    <div>
+      <h3>Free-form notes</h3>
+      <textarea id="notes">name: Alex Chen
+company: Nova Labs
+goal: automate weekly report
+deadline: next Friday</textarea>
+    </div>
+    <div>
+      <h3>Template</h3>
+      <textarea id="tpl">Hi {{name}},
+
+Great to meet you at {{company}}.
+I understand your goal is to {{goal}}, and we'll target {{deadline}} for v1.
+
+Best,
+Team</textarea>
+    </div>
+  </div>
+
+  <p style="margin-top:12px;"><button id="run">Autofill</button></p>
+  <h3>Output</h3>
+  <div id="out" class="out"></div>
+
+  <script>
+    function parseNotes(text) {
+      const map = {};
+      const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^([a-zA-Z0-9_\-\u4e00-\u9fa5 ]{1,40})\s*[:：-]\s*(.+)$/);
+        if (m) map[m[1].trim().toLowerCase().replace(/\s+/g, '_')] = m[2].trim();
+      }
+      return map;
+    }
+
+    function fillTemplate(template, kv) {
+      return template.replace(/\{\{\s*([a-zA-Z0-9_\-\u4e00-\u9fa5 ]+)\s*\}\}/g, (_, key) => {
+        const k = key.trim().toLowerCase().replace(/\s+/g, '_');
+        return kv[k] ?? `{{${key}}}`;
+      });
+    }
+
+    document.getElementById('run').addEventListener('click', () => {
+      const notes = document.getElementById('notes').value;
+      const tpl = document.getElementById('tpl').value;
+      const kv = parseNotes(notes);
+      const out = fillTemplate(tpl, kv);
+      document.getElementById('out').textContent = out;
+    });
+
+    document.getElementById('run').click();
+  </script>
+</body>
+</html>
